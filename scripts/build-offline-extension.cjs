@@ -89,6 +89,15 @@ for (const browser of ['chromium', 'firefox']) {
     manifest.content_security_policy = "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; worker-src 'self';";
     manifest.browser_action = manifest.action;
     delete manifest.action;
+    manifest.commands = {
+      'activate-capture': {
+        suggested_key: {
+          default: 'Ctrl+Shift+X',
+          mac: 'Command+Shift+X'
+        },
+        description: 'Activate RavenEye screen capture'
+      }
+    };
     manifest.browser_specific_settings = {
       gecko: {
         id: 'raveneye@devadarshmay-eng.github.io',
@@ -129,6 +138,9 @@ for (const browser of ['chromium', 'firefox']) {
   let popup = fs.readFileSync(popupPath, 'utf8');
   popup = popup.replace('data-ocr-mode="relay"', 'data-ocr-mode="offline"');
   popup = popup.replace('__RAVENEYE_VERSION__', version);
+  if (browser === 'firefox') {
+    popup = popup.replace('<kbd>Alt+Shift+E</kbd>', '<kbd>Ctrl+Shift+X</kbd>');
+  }
   fs.writeFileSync(popupPath, popup);
 
   // Sanitize Tesseract bundles for both browsers to eliminate dynamic code evaluation

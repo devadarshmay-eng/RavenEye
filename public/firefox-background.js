@@ -274,6 +274,32 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     handleOCR(message.dataUrl, sendResponse);
     return true;
   }
+  if (message.action === "COPY_TEXT") {
+    const text = typeof message.text === "string" ? message.text : "";
+    if (!text) {
+      sendResponse({ success: false, error: "Nothing to copy." });
+      return false;
+    }
+    navigator.clipboard.writeText(text).then(() => {
+      sendResponse({ success: true });
+    }).catch(() => {
+      try {
+        const helper = document.createElement("textarea");
+        helper.value = text;
+        helper.setAttribute("readonly", "");
+        helper.style.position = "fixed";
+        helper.style.left = "-9999px";
+        document.body.appendChild(helper);
+        helper.select();
+        const ok = document.execCommand("copy");
+        helper.remove();
+        sendResponse({ success: ok });
+      } catch (err) {
+        sendResponse({ success: false, error: getErrorMessage(err, "Clipboard write failed.") });
+      }
+    });
+    return true;
+  }
   if (message.action === "SAVE_IMAGE") {
     chrome.downloads.download({
       url: message.dataUrl,

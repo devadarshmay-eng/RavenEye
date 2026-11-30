@@ -427,7 +427,17 @@
         return;
       }
     } catch {
-      // Fallback
+      // Fallback to background clipboard
+    }
+
+    try {
+      const bgRes = await sendMessagePromise({ action: "COPY_TEXT", text });
+      if (bgRes && bgRes.success) {
+        showToast("Text copied!", "success");
+        return;
+      }
+    } catch {
+      // Fallback to hidden textarea
     }
 
     try {

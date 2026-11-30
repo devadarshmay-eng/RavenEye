@@ -12,9 +12,11 @@
       }
 
       const key = (event.key || "").toLowerCase();
+      const isCtrlShiftX = event.ctrlKey && event.shiftKey && key === "x";
+      const isMetaShiftE = event.metaKey && event.shiftKey && key === "e";
       const isCtrlShiftE = event.ctrlKey && event.shiftKey && key === "e";
       const isAltShiftE = event.altKey && event.shiftKey && key === "e";
-      if (!isCtrlShiftE && !isAltShiftE) {
+      if (!isCtrlShiftX && !isMetaShiftE && !isCtrlShiftE && !isAltShiftE) {
         return;
       }
 

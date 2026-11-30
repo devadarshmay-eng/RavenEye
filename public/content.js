@@ -413,7 +413,17 @@
         return;
       }
     } catch {
-      // Document focus lost during async OCR; fallback to hidden textarea
+      // Document focus lost or file:// origin blocked async clipboard write; fallback below
+    }
+
+    try {
+      const bgRes = await sendMessagePromise({ action: 'COPY_TEXT', text });
+      if (bgRes && bgRes.success) {
+        showToast('Text copied!', 'success');
+        return;
+      }
+    } catch {
+      // Fallback to hidden textarea
     }
 
     try {
