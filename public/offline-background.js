@@ -87,9 +87,11 @@ async function startFallbackCapture(tab) {
     };
 
     if (chrome.storage?.local) {
-      chrome.storage.local.set({
-        [captureId]: latestPendingCapture,
-        latestCaptureId: captureId
+      await new Promise((resolve) => {
+        chrome.storage.local.set({ pendingCapture: latestPendingCapture }, () => {
+          void chrome.runtime.lastError;
+          resolve();
+        });
       });
     }
 

@@ -40,34 +40,40 @@
   async function retrieveCaptureData() {
     const captureId = getQueryParam("id");
     return new Promise((resolve) => {
-      if (captureId) {
-        chrome.storage.local.get([captureId], (res) => {
-          if (res && res[captureId] && res[captureId].dataUrl) {
-            resolve(res[captureId].dataUrl);
-            return;
-          }
-          fallbackRetrieve();
-        });
-      } else {
-        fallbackRetrieve();
+      if (!chrome.storage?.local) {
+        directMessageRetrieve();
+        return;
       }
 
-      function fallbackRetrieve() {
-        chrome.storage.local.get(["latestCaptureId"], (latestRes) => {
-          const latestId = latestRes?.latestCaptureId;
-          if (latestId) {
-            chrome.storage.local.get([latestId], (res) => {
-              if (res && res[latestId] && res[latestId].dataUrl) {
-                resolve(res[latestId].dataUrl);
-                return;
-              }
-              directMessageRetrieve();
-            });
-          } else {
+      const keysToRead = captureId ? ["pendingCapture", captureId, "latestCaptureId"] : ["pendingCapture", "latestCaptureId"];
+      chrome.storage.local.get(keysToRead, (res) => {
+        if (res?.pendingCapture?.dataUrl) {
+          const dataUrl = res.pendingCapture.dataUrl;
+          chrome.storage.local.remove("pendingCapture");
+          resolve(dataUrl);
+          return;
+        }
+        if (captureId && res?.[captureId]?.dataUrl) {
+          const dataUrl = res[captureId].dataUrl;
+          chrome.storage.local.remove(captureId);
+          resolve(dataUrl);
+          return;
+        }
+        const latestId = res?.latestCaptureId;
+        if (latestId) {
+          chrome.storage.local.get([latestId], (latestRes) => {
+            if (latestRes?.[latestId]?.dataUrl) {
+              const dataUrl = latestRes[latestId].dataUrl;
+              chrome.storage.local.remove([latestId, "latestCaptureId"]);
+              resolve(dataUrl);
+              return;
+            }
             directMessageRetrieve();
-          }
-        });
-      }
+          });
+          return;
+        }
+        directMessageRetrieve();
+      });
 
       function directMessageRetrieve() {
         chrome.runtime.sendMessage({ action: "GET_PENDING_CAPTURE" }, (response) => {

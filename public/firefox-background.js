@@ -87,9 +87,12 @@ async function startFallbackCapture(tab) {
     };
 
     if (chrome.storage?.local) {
-      chrome.storage.local.set({
-        [captureId]: latestPendingCapture,
-        latestCaptureId: captureId
+      await new Promise((resolve) => {
+        chrome.storage.local.set({ pendingCapture: latestPendingCapture }, () => {
+          // Ignore quota errors; GET_PENDING_CAPTURE serves as in-memory fallback.
+          void chrome.runtime.lastError;
+          resolve();
+        });
       });
     }
 
@@ -127,6 +130,24 @@ async function activateCapture() {
 
     // Direct fallback for PDF documents and special readers
     if (isPdfOrRestrictedTab(tab)) {
+      return await startFallbackCapture(tab);
+    }
+
+    // Check document.contentType in case a PDF is served from a URL without .pdf
+    try {
+      const contentTypes = await new Promise((resolve, reject) => {
+        chrome.tabs.executeScript(tab.id, { code: "document.contentType" }, (results) => {
+          if (chrome.runtime.lastError) {
+            reject(new Error(chrome.runtime.lastError.message));
+            return;
+          }
+          resolve(results);
+        });
+      });
+      if (Array.isArray(contentTypes) && contentTypes[0] === "application/pdf") {
+        return await startFallbackCapture(tab);
+      }
+    } catch {
       return await startFallbackCapture(tab);
     }
 
@@ -204,6 +225,7 @@ async function handleOCR(dataUrl, sendResponse) {
     sendResponse({ success: true, text: result.data.text.trim() });
   } catch (error) {
     console.error("[RavenEye] Offline OCR error:", error);
+    ocrWorkerPromise = null;
     sendResponse({
       success: false,
       error: getErrorMessage(error, "Offline OCR failed.")
